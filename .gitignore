@@ -1,0 +1,40 @@
+# 密钥与本地配置（团队源码管理制度附加约束）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# 本地时序数据库与日志
+data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# 嵌入式构建产物
+build/
+.bin/
+*.bin
+*.elf
+*.hex
+*.map
+.dbuild/
+packages/
+
+# 操作系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
