@@ -75,8 +75,8 @@
         <div class="panel-head"><h2>调度看板</h2><span class="hint">车辆 / 司机 / 路线指派</span></div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>运单号</th><th>司机</th><th>车辆</th><th>路线</th><th>预计时长</th><th>状态</th></tr></thead>
-            <tbody id="dispatch-rows"><tr><td colspan="6" class="empty">加载中...</td></tr></tbody>
+            <thead><tr><th>运单号</th><th>司机</th><th>车辆</th><th>路线</th><th>预计时长</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody id="dispatch-rows"><tr><td colspan="7" class="empty">加载中...</td></tr></tbody>
           </table>
         </div>
       </article>
@@ -113,6 +113,19 @@
       </article>
     </section>
   </main>
-  <script src="/static/app.js?v=3.1.0"></script>
+
+  <div class="modal-mask hidden" id="confirm-mask">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h3 id="confirm-title">删除调度单</h3>
+      <p id="confirm-text"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="confirm-cancel">取消</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">确认删除</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/static/app.js?v=3.1.1"></script>
 </body>
 </html>

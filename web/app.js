@@ -107,8 +107,8 @@ function renderTrace(events) {
 }
 
 function renderDispatch(orders) {
-  const rows = orders.map((o) => `<tr><td>${esc(o.shipment_id)}</td><td>${esc(o.driver)}</td><td>${esc(o.vehicle_plate)}</td><td>${esc(o.route || '--')}</td><td>${Number(o.estimated_hours).toFixed(1)} h</td><td><span class="status status-${esc(o.status)}">${statusText(o.status)}</span></td></tr>`);
-  $('dispatch-rows').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" class="empty">暂无调度单</td></tr>';
+  const rows = orders.map((o) => `<tr><td>${esc(o.shipment_id)}</td><td>${esc(o.driver)}</td><td>${esc(o.vehicle_plate)}</td><td>${esc(o.route || '--')}</td><td>${Number(o.estimated_hours).toFixed(1)} h</td><td><span class="status status-${esc(o.status)}">${statusText(o.status)}</span></td><td><button type="button" class="btn btn-danger btn-xs" data-del-dispatch="${o.id}" data-shipment-id="${esc(o.shipment_id)}" data-driver="${esc(o.driver)}" title="删除该调度单">删除</button></td></tr>`);
+  $('dispatch-rows').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="7" class="empty">暂无调度单</td></tr>';
 }
 
 function selectDevice(deviceId) {
@@ -284,6 +284,49 @@ $('op-form').onsubmit = async (e) => {
 };
 
 syncFormFields();
+
+let toastTimer = null;
+function showToast(text, isError = false) {
+  const el = $('toast');
+  el.textContent = text;
+  el.className = 'toast' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+function closeConfirm() { $('confirm-mask').classList.add('hidden'); }
+
+function askDeleteDispatch(btn) {
+  const id = Number(btn.dataset.delDispatch);
+  const shipmentId = btn.dataset.shipmentId || '';
+  const driver = btn.dataset.driver || '';
+  $('confirm-text').textContent = `确定删除运单 ${shipmentId}（司机 ${driver}）的调度单 #${id} 吗？删除后该运单的指派信息将恢复为未调度。`;
+  $('confirm-mask').classList.remove('hidden');
+  $('confirm-ok').onclick = async () => {
+    const okBtn = $('confirm-ok');
+    okBtn.disabled = true;
+    okBtn.textContent = '删除中…';
+    try {
+      const res = await api(`/api/dispatch/${id}`, { method: 'DELETE' });
+      closeConfirm();
+      showToast(res.message || `已删除调度单 #${id}`);
+      refresh();
+    } catch (err) {
+      closeConfirm();
+      showToast(`删除失败：${err.message}`, true);
+    } finally {
+      okBtn.disabled = false;
+      okBtn.textContent = '确认删除';
+    }
+  };
+}
+
+$('dispatch-rows').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-del-dispatch]');
+  if (btn) askDeleteDispatch(btn);
+});
+$('confirm-cancel').onclick = closeConfirm;
+$('confirm-mask').onclick = (e) => { if (e.target === $('confirm-mask')) closeConfirm(); };
 
 $('btn-refresh').onclick = refreshNow;
 $('btn-logout').onclick = async () => {

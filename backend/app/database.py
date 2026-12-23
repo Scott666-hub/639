@@ -467,6 +467,32 @@ class Database:
                 "SELECT * FROM dispatch_orders ORDER BY id DESC"
             ).fetchall()]
 
+    def delete_dispatch(self, dispatch_id: int) -> Optional[dict[str, Any]]:
+        """删除指定调度单；若运单已无其他调度单，则撤销其司机/车辆指派。"""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT * FROM dispatch_orders WHERE id=?", (dispatch_id,)
+            ).fetchone()
+            if row is None:
+                return None
+            deleted = dict(row)
+            shipment_id = deleted["shipment_id"]
+            self._conn.execute("DELETE FROM dispatch_orders WHERE id=?", (dispatch_id,))
+            remaining = self._conn.execute(
+                "SELECT COUNT(*) c FROM dispatch_orders WHERE shipment_id=?", (shipment_id,)
+            ).fetchone()["c"]
+            if remaining == 0:
+                self._conn.execute(
+                    """UPDATE shipments
+                       SET driver='', vehicle_plate='',
+                           status=CASE WHEN status='in_transit' THEN 'created' ELSE status END,
+                           updated_at=?
+                       WHERE tracking_no=?""",
+                    (iso(utcnow()), shipment_id),
+                )
+            self._conn.commit()
+            return deleted
+
     # ---------- 统计 ----------
     def dashboard_stats(self) -> dict[str, Any]:
         with self._lock:

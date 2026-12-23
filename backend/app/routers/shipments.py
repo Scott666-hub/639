@@ -99,3 +99,14 @@ def create_dispatch(request: Request, body: DispatchCreate):
         })
     except ValueError as exc:
         raise HTTPException(404, str(exc))
+
+
+@router.delete("/api/dispatch/{dispatch_id}", summary="删除指定调度单")
+def delete_dispatch(request: Request, dispatch_id: int):
+    deleted = request.app.state.db.delete_dispatch(dispatch_id)
+    if deleted is None:
+        raise HTTPException(404, f"调度单不存在: {dispatch_id}")
+    return {
+        "deleted": deleted,
+        "message": f"已删除调度单 #{dispatch_id}（{deleted['shipment_id']}）",
+    }
