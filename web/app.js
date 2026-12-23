@@ -1,13 +1,28 @@
 /* Team 639 智慧物流监测调度系统 · 监控大屏前端（零外部依赖） */
 const state = { selectedDevice: null, selectedShipment: null, tab: 'shipment' };
+const TOKEN_KEY = 'token639';
+const USER_KEY = 'user639';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtTime = (s) => s ? new Date(s).toLocaleString('zh-CN', { hour12: false }) : '--';
 const fmtVal = (v, unit = '') => v === null || v === undefined ? '--' : `${Number(v).toFixed(1)}${unit}`;
 
+function goLogin() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
+}
+
 async function api(path, options = {}) {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...options });
+  const token = localStorage.getItem(TOKEN_KEY);
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+  const res = await fetch(path, { ...options, headers });
+  if (res.status === 401) { goLogin(); throw new Error('登录已过期，请重新登录'); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
   return data;
@@ -271,6 +286,21 @@ $('op-form').onsubmit = async (e) => {
 syncFormFields();
 
 $('btn-refresh').onclick = refreshNow;
+$('btn-logout').onclick = async () => {
+  try { await api('/api/auth/logout', { method: 'POST' }); } catch { /* 忽略网络异常，直接清理本地会话 */ }
+  goLogin();
+};
 window.addEventListener('resize', () => { if (state.selectedDevice) loadChart(state.selectedDevice); });
-refresh();
-setInterval(refresh, 5000);
+
+async function bootstrap() {
+  if (!localStorage.getItem(TOKEN_KEY)) { goLogin(); return; }
+  try {
+    const user = await api('/api/auth/me');
+    $('user-chip').textContent = `${user.display_name}（${user.username}）`;
+  } catch {
+    return; // api() 已跳转到登录页
+  }
+  refresh();
+  setInterval(refresh, 5000);
+}
+bootstrap();

@@ -7,12 +7,14 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
+from .auth import hash_password, new_token
 from .models import AlertRule, iso, utcnow
 
 SCHEMA = """
@@ -111,6 +113,23 @@ CREATE TABLE IF NOT EXISTS dispatch_orders (
     status TEXT NOT NULL DEFAULT 'assigned',
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'operator',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    token TEXT PRIMARY KEY,
+    username TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON auth_sessions(username);
 """
 
 DEFAULT_RULES: list[AlertRule] = [
@@ -152,6 +171,7 @@ class Database:
                     (rule.rule_id, rule.metric, rule.op, rule.threshold, rule.severity, 1, rule.device_id),
                 )
             self._conn.commit()
+            self.ensure_default_users()
 
     def close(self) -> None:
         with self._lock:
@@ -462,3 +482,66 @@ class Database:
             ],
             "telemetry_count": telemetry_count,
         }
+
+    # ---------- 用户与会话 ----------
+    def ensure_default_users(self) -> None:
+        """首次启动时初始化演示账号；密码可通过环境变量覆盖，仓库中不存明文。"""
+        defaults = [
+            ("admin", os.getenv("ADMIN_PASSWORD", "639@2026"), "系统管理员", "admin"),
+            ("operator", os.getenv("OPERATOR_PASSWORD", "639@2026"), "监控值班员", "operator"),
+        ]
+        with self._lock:
+            for username, password, display_name, role in defaults:
+                if self._conn.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
+                    continue
+                self._conn.execute(
+                    """INSERT INTO users (username, password_hash, display_name, role, created_at)
+                       VALUES (?,?,?,?,?)""",
+                    (username, hash_password(password), display_name, role, iso(utcnow())),
+                )
+            self._conn.commit()
+
+    def get_user(self, username: str) -> Optional[dict[str, Any]]:
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+            return dict(row) if row else None
+
+    def create_session(self, username: str, ttl_hours: float = 12.0) -> tuple[str, str]:
+        now = utcnow()
+        expires_at = iso(now + timedelta(hours=ttl_hours))
+        token = new_token()
+        with self._lock:
+            self._conn.execute("DELETE FROM auth_sessions WHERE expires_at < ?", (iso(now),))
+            self._conn.execute(
+                "INSERT INTO auth_sessions (token, username, created_at, expires_at) VALUES (?,?,?,?)",
+                (token, username, iso(now), expires_at),
+            )
+            self._conn.commit()
+        return token, expires_at
+
+    def get_session_user(self, token: str) -> Optional[dict[str, Any]]:
+        with self._lock:
+            row = self._conn.execute(
+                """SELECT u.username, u.display_name, u.role, s.expires_at
+                   FROM auth_sessions s JOIN users u ON u.username = s.username
+                   WHERE s.token=?""",
+                (token,),
+            ).fetchone()
+            if not row:
+                return None
+            if row["expires_at"] < iso(utcnow()):
+                self._conn.execute("DELETE FROM auth_sessions WHERE token=?", (token,))
+                self._conn.commit()
+                return None
+            return {
+                "username": row["username"],
+                "display_name": row["display_name"],
+                "role": row["role"],
+                "expires_at": row["expires_at"],
+            }
+
+    def delete_session(self, token: str) -> bool:
+        with self._lock:
+            cur = self._conn.execute("DELETE FROM auth_sessions WHERE token=?", (token,))
+            self._conn.commit()
+            return cur.rowcount > 0
