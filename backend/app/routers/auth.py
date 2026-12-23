@@ -33,6 +33,14 @@ def require_auth(request: Request) -> dict:
     return user
 
 
+def require_admin(request: Request) -> dict:
+    """仅管理员可执行的敏感操作：必须登录且角色为 admin。"""
+    user = require_auth(request)
+    if user.get("role") != "admin":
+        raise HTTPException(403, "仅管理员有权执行此操作")
+    return user
+
+
 @router.post("/login", summary="账号密码登录并签发会话令牌")
 def login(request: Request, body: LoginIn):
     db = request.app.state.db
