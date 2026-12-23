@@ -4,6 +4,9 @@ const TOKEN_KEY = 'token639';
 const USER_KEY = 'user639';
 
 const $ = (id) => document.getElementById(id);
+const currentUser = () => {
+  try { return JSON.parse(localStorage.getItem(USER_KEY) || '{}') || {}; } catch { return {}; }
+};
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtTime = (s) => s ? new Date(s).toLocaleString('zh-CN', { hour12: false }) : '--';
 const fmtVal = (v, unit = '') => v === null || v === undefined ? '--' : `${Number(v).toFixed(1)}${unit}`;
@@ -107,7 +110,13 @@ function renderTrace(events) {
 }
 
 function renderDispatch(orders) {
-  const rows = orders.map((o) => `<tr><td>${esc(o.shipment_id)}</td><td>${esc(o.driver)}</td><td>${esc(o.vehicle_plate)}</td><td>${esc(o.route || '--')}</td><td>${Number(o.estimated_hours).toFixed(1)} h</td><td><span class="status status-${esc(o.status)}">${statusText(o.status)}</span></td><td><button type="button" class="btn btn-danger btn-xs" data-del-dispatch="${o.id}" data-shipment-id="${esc(o.shipment_id)}" data-driver="${esc(o.driver)}" title="删除该调度单">删除</button></td></tr>`);
+  const isAdmin = currentUser().role === 'admin';
+  const rows = orders.map((o) => {
+    const delBtn = isAdmin
+      ? `<button type="button" class="btn btn-danger btn-xs" data-del-dispatch="${o.id}" data-shipment-id="${esc(o.shipment_id)}" data-driver="${esc(o.driver)}" title="删除该调度单">删除</button>`
+      : `<button type="button" class="btn btn-xs" disabled title="仅管理员可删除调度单">删除</button>`;
+    return `<tr><td>${esc(o.shipment_id)}</td><td>${esc(o.driver)}</td><td>${esc(o.vehicle_plate)}</td><td>${esc(o.route || '--')}</td><td>${Number(o.estimated_hours).toFixed(1)} h</td><td><span class="status status-${esc(o.status)}">${statusText(o.status)}</span></td><td>${delBtn}</td></tr>`;
+  });
   $('dispatch-rows').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="7" class="empty">暂无调度单</td></tr>';
 }
 
@@ -297,6 +306,7 @@ function showToast(text, isError = false) {
 function closeConfirm() { $('confirm-mask').classList.add('hidden'); }
 
 function askDeleteDispatch(btn) {
+  if (currentUser().role !== 'admin') { showToast('仅管理员可删除调度单', true); return; }
   const id = Number(btn.dataset.delDispatch);
   const shipmentId = btn.dataset.shipmentId || '';
   const driver = btn.dataset.driver || '';
@@ -339,6 +349,7 @@ async function bootstrap() {
   if (!localStorage.getItem(TOKEN_KEY)) { goLogin(); return; }
   try {
     const user = await api('/api/auth/me');
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
     $('user-chip').textContent = `${user.display_name}（${user.username}）`;
   } catch {
     return; // api() 已跳转到登录页

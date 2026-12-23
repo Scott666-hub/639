@@ -88,9 +88,13 @@ def test_shipment_trace_and_dispatch(client):
     assert client.get("/api/shipments/SF639TEST0001").json()["status"] == "in_transit"
     assert len(client.get("/api/dispatch").json()) == 1
 
-    # 删除指定调度单：撤销运单指派并恢复为未调度
+    # 删除指定调度单需管理员令牌：撤销运单指派并恢复为未调度
+    admin_headers = {"Authorization": "Bearer " + client.post(
+        "/api/auth/login", json={"username": "admin", "password": "639@2026"}
+    ).json()["token"]}
     dispatch_id = disp.json()["id"]
-    deleted = client.delete(f"/api/dispatch/{dispatch_id}")
+    assert client.delete(f"/api/dispatch/{dispatch_id}").status_code == 401
+    deleted = client.delete(f"/api/dispatch/{dispatch_id}", headers=admin_headers)
     assert deleted.status_code == 200
     assert deleted.json()["deleted"]["shipment_id"] == "SF639TEST0001"
     assert client.get("/api/dispatch").json() == []
@@ -98,4 +102,4 @@ def test_shipment_trace_and_dispatch(client):
     assert shipment["status"] == "created"
     assert shipment["driver"] == "" and shipment["vehicle_plate"] == ""
     # 再次删除同一调度单返回 404
-    assert client.delete(f"/api/dispatch/{dispatch_id}").status_code == 404
+    assert client.delete(f"/api/dispatch/{dispatch_id}", headers=admin_headers).status_code == 404

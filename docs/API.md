@@ -83,7 +83,7 @@
 | GET | `/api/shipments/{tracking_no}/trace` | 查询完整溯源时间线 |
 | GET | `/api/dispatch` | 调度单列表 |
 | POST | `/api/dispatch` | 创建调度单并指派司机、车辆、路线 |
-| DELETE | `/api/dispatch/{dispatch_id}` | 删除指定调度单；若运单无其他调度单，则清空司机/车辆指派并将 `in_transit` 回退为 `created` |
+| DELETE | `/api/dispatch/{dispatch_id}` | **仅管理员**（需 `Authorization: Bearer <admin_token>`，值班员返回 403）删除指定调度单；若运单无其他调度单，则清空司机/车辆指派并将 `in_transit` 回退为 `created` |
 
 创建运单示例：
 

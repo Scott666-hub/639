@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from ..models import DispatchCreate, ShipmentCreate, TraceEventIn, iso, utcnow
+from .auth import require_admin
 
 router = APIRouter(tags=["运单与调度"])
 
@@ -101,8 +102,8 @@ def create_dispatch(request: Request, body: DispatchCreate):
         raise HTTPException(404, str(exc))
 
 
-@router.delete("/api/dispatch/{dispatch_id}", summary="删除指定调度单")
-def delete_dispatch(request: Request, dispatch_id: int):
+@router.delete("/api/dispatch/{dispatch_id}", summary="删除指定调度单（仅管理员）")
+def delete_dispatch(request: Request, dispatch_id: int, _admin: dict = Depends(require_admin)):
     deleted = request.app.state.db.delete_dispatch(dispatch_id)
     if deleted is None:
         raise HTTPException(404, f"调度单不存在: {dispatch_id}")
