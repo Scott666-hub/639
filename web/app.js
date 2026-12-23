@@ -175,8 +175,24 @@ async function refresh() {
     renderDispatch(dispatch);
     if (state.selectedDevice) loadChart(state.selectedDevice);
     if (state.selectedShipment) selectShipment(state.selectedShipment);
+    const msg = $('form-msg');
+    if (msg && msg.textContent.startsWith('数据刷新失败')) msg.textContent = '';
   } catch (e) {
     $('form-msg').textContent = `数据刷新失败：${e.message}`;
+  }
+}
+
+async function refreshNow() {
+  const btn = $('btn-refresh');
+  const label = '立即刷新';
+  btn.disabled = true;
+  btn.textContent = '刷新中…';
+  try {
+    await refresh();
+    btn.textContent = '已刷新 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { btn.textContent = label; }, 1500);
   }
 }
 
@@ -211,7 +227,7 @@ $('op-form').onsubmit = async (e) => {
   } catch (err) { msg.className = 'form-msg error'; msg.textContent = `提交失败：${err.message}`; }
 };
 
-$('btn-refresh').onclick = refresh;
+$('btn-refresh').onclick = refreshNow;
 window.addEventListener('resize', () => { if (state.selectedDevice) loadChart(state.selectedDevice); });
 refresh();
 setInterval(refresh, 5000);
