@@ -56,3 +56,39 @@ def test_login_page_served(client):
     resp = client.get("/login")
     assert resp.status_code == 200
     assert "账号登录" in resp.text
+
+
+def test_only_admin_can_delete_dispatch(client):
+    """调度单删除权限：管理员允许，值班员 403，未登录 401。"""
+    assert client.post("/api/shipments", json={
+        "tracking_no": "SF639RBAC01", "goods_name": "权限测试货物", "origin": "深圳",
+        "destination": "广州", "weight_kg": 2.0,
+    }).status_code == 201
+    disp = client.post("/api/dispatch", json={
+        "shipment_id": "SF639RBAC01", "driver": "张师傅", "vehicle_plate": "粤B·RBAC01",
+    })
+    assert disp.status_code == 201
+    dispatch_id = disp.json()["id"]
+
+    admin_token = client.post(
+        "/api/auth/login", json={"username": "admin", "password": "639@2026"}
+    ).json()["token"]
+    operator_token = client.post(
+        "/api/auth/login", json={"username": "operator", "password": "639@2026"}
+    ).json()["token"]
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    operator_headers = {"Authorization": f"Bearer {operator_token}"}
+
+    # 未登录与值班员均不可删除
+    assert client.delete(f"/api/dispatch/{dispatch_id}").status_code == 401
+    blocked = client.delete(f"/api/dispatch/{dispatch_id}", headers=operator_headers)
+    assert blocked.status_code == 403
+    assert "仅管理员" in blocked.json()["detail"]
+    assert len(client.get("/api/dispatch").json()) == 1
+    assert client.get("/api/shipments/SF639RBAC01").json()["status"] == "in_transit"
+
+    # 管理员可以删除
+    allowed = client.delete(f"/api/dispatch/{dispatch_id}", headers=admin_headers)
+    assert allowed.status_code == 200
+    assert client.get("/api/dispatch").json() == []
+    assert client.get("/api/shipments/SF639RBAC01").json()["status"] == "created"
