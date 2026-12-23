@@ -32,7 +32,7 @@ class Settings:
     """系统运行时配置。"""
 
     app_name: str = "Team 639 智慧物流监测调度系统"
-    app_version: str = "1.0.0"
+    app_version: str = "2.0.0"
 
     db_path: str = field(default_factory=lambda: os.getenv("DB_PATH", str(PROJECT_ROOT / "data" / "logistics.db")))
     telemetry_retention_days: int = field(default_factory=lambda: _env_int("TELEMETRY_RETENTION_DAYS", 90))

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team 639 · 智慧物流监测调度系统</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-label="639 团队 Logo">
+        <rect x="2" y="2" width="60" height="60" rx="14" fill="#123356" stroke="#39d3ff" stroke-width="2"/>
+        <path d="M12 46 L22 28 L32 38 L42 18 L52 46" fill="none" stroke="#39d3ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="42" cy="18" r="4" fill="#ffb84d"/>
+        <text x="32" y="57" text-anchor="middle" fill="#e6f6ff" font-size="10" font-weight="700" font-family="sans-serif">639</text>
+      </svg>
+      <div>
+        <h1>智慧物流监测调度系统</h1>
+        <p>Team 639 · 同心聚力，智创未来 · 一步一步前进</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="badge" id="mqtt-mode">接入模式：--</span>
+      <span class="clock" id="clock">--</span>
+      <button class="btn btn-primary" id="btn-refresh">立即刷新</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid" id="kpi-grid">
+      <div class="kpi"><div class="kpi-label">在线设备</div><div class="kpi-value" id="kpi-online">--</div><div class="kpi-sub" id="kpi-devices-sub">总设备 --</div></div>
+      <div class="kpi"><div class="kpi-label">在途运单</div><div class="kpi-value" id="kpi-transit">--</div><div class="kpi-sub" id="kpi-shipments-sub">总运单 --</div></div>
+      <div class="kpi"><div class="kpi-label">未处理告警</div><div class="kpi-value warn" id="kpi-alerts">--</div><div class="kpi-sub" id="kpi-alerts-sub">严重 --</div></div>
+      <div class="kpi"><div class="kpi-label">累计遥测帧</div><div class="kpi-value accent" id="kpi-telemetry">--</div><div class="kpi-sub">SQLite 时序存储</div></div>
+    </section>
+
+    <section class="grid-2">
+      <article class="panel">
+        <div class="panel-head"><h2>设备实时监控</h2><span class="hint">点击设备查看趋势曲线</span></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>设备 ID</th><th>名称</th><th>状态</th><th>温度</th><th>湿度</th><th>电量</th><th>最近上报</th></tr></thead>
+            <tbody id="device-rows"><tr><td colspan="7" class="empty">加载中...</td></tr></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head"><h2>异常预警中心</h2><span class="hint" id="alert-hint">阈值 / 离线 / 冲击监测</span></div>
+        <div class="alert-list" id="alert-list"><div class="empty">加载中...</div></div>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <article class="panel">
+        <div class="panel-head"><h2>环境趋势曲线 · <span id="chart-device">--</span></h2><div class="legend"><span class="dot dot-temp"></span>温度 <span class="dot dot-hum"></span>湿度 <span class="dot dot-bat"></span>电量</div></div>
+        <div class="chart-box"><canvas id="trend-chart" height="210"></canvas></div>
+        <div class="chart-meta" id="chart-meta">选择设备以查看最近 24 小时遥测</div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head"><h2>运单追踪与全程溯源</h2><span class="hint">点击运单查看溯源链</span></div>
+        <div class="split-col">
+          <div class="shipment-list" id="shipment-list"><div class="empty">加载中...</div></div>
+          <div class="trace-box" id="trace-box"><div class="empty">选择左侧运单查看溯源时间线</div></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <article class="panel">
+        <div class="panel-head"><h2>调度看板</h2><span class="hint">车辆 / 司机 / 路线指派</span></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>运单号</th><th>司机</th><th>车辆</th><th>路线</th><th>预计时长</th><th>状态</th></tr></thead>
+            <tbody id="dispatch-rows"><tr><td colspan="6" class="empty">加载中...</td></tr></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head"><h2>业务操作</h2><span class="hint">创建运单 / 指派调度</span></div>
+        <form id="op-form" class="op-form">
+          <div class="form-tabs">
+            <button type="button" class="tab active" data-tab="shipment">新建运单</button>
+            <button type="button" class="tab" data-tab="dispatch">指派调度</button>
+            <button type="button" class="tab" data-tab="event">追加溯源</button>
+          </div>
+          <div id="form-shipment" class="form-body">
+            <input name="tracking_no" placeholder="运单号，如 SF63920269999" required />
+            <input name="goods_name" placeholder="货物名称，如 生鲜冷链-蓝莓" required />
+            <div class="row2"><input name="origin" placeholder="始发地" required /><input name="destination" placeholder="目的地" required /></div>
+            <div class="row2"><input name="weight_kg" type="number" step="0.1" placeholder="重量(kg)" required /><select name="priority"><option value="normal">普通</option><option value="urgent">加急</option><option value="cold_chain">冷链</option></select></div>
+            <input name="device_id" placeholder="绑定设备 ID（可选）" />
+          </div>
+          <div id="form-dispatch" class="form-body hidden">
+            <input name="shipment_id" placeholder="运单号" required />
+            <div class="row2"><input name="driver" placeholder="司机姓名" required /><input name="vehicle_plate" placeholder="车牌号" required /></div>
+            <div class="row2"><input name="route" placeholder="路线描述" /><input name="estimated_hours" type="number" step="0.5" value="8" /></div>
+          </div>
+          <div id="form-event" class="form-body hidden">
+            <input name="shipment_id" placeholder="运单号" required />
+            <div class="row2"><select name="step"><option>入库</option><option>出库</option><option>装车</option><option>中转</option><option>配送</option><option>签收</option><option>异常</option></select><input name="location" placeholder="地点" required /></div>
+            <input name="description" placeholder="事件说明" />
+            <input name="operator" placeholder="操作人" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">提交</button>
+          <div class="form-msg" id="form-msg"></div>
+        </form>
+      </article>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
