@@ -8,9 +8,9 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .alert_engine import AlertEngine
@@ -18,7 +18,8 @@ from .config import PROJECT_ROOT, Settings, settings as default_settings
 from .database import Database
 from .mqtt_gateway import MqttGateway
 from .pipeline import TelemetryPipeline
-from .routers import alerts, dashboard, devices, shipments, telemetry
+from .routers import alerts, auth, dashboard, devices, shipments, telemetry
+from .routers.auth import extract_token
 from .timeseries import InfluxWriter
 
 logger = logging.getLogger(__name__)
@@ -79,11 +80,22 @@ def create_app(settings: Settings | None = None, seed_demo: bool = False) -> Fas
         allow_headers=["*"],
     )
 
+    application.include_router(auth.router)
     application.include_router(dashboard.router)
     application.include_router(devices.router)
     application.include_router(telemetry.router)
     application.include_router(alerts.router)
     application.include_router(shipments.router)
+
+    if cfg.auth_required:
+        @application.middleware("http")
+        async def enforce_auth(request: Request, call_next):
+            path = request.url.path
+            if path.startswith("/api/") and not path.startswith("/api/auth/"):
+                token = extract_token(request)
+                if not token or not db.get_session_user(token):
+                    return JSONResponse({"detail": "登录已过期，请重新登录"}, status_code=401)
+            return await call_next(request)
 
     if WEB_DIR.is_dir():
         application.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
@@ -91,6 +103,10 @@ def create_app(settings: Settings | None = None, seed_demo: bool = False) -> Fas
         @application.get("/", include_in_schema=False)
         def index():
             return FileResponse(str(WEB_DIR / "index.html"))
+
+        @application.get("/login", include_in_schema=False)
+        def login_page():
+            return FileResponse(str(WEB_DIR / "login.html"))
 
     return application
 

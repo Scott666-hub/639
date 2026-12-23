@@ -61,6 +61,10 @@ class Settings:
     offline_seconds: int = field(default_factory=lambda: _env_int("ALERT_OFFLINE_SECONDS", 300))
     alert_cooldown_seconds: int = field(default_factory=lambda: _env_int("ALERT_COOLDOWN_SECONDS", 180))
 
+    # 登录认证：前端默认启用登录门禁；AUTH_REQUIRED=true 时强制所有业务 API 也携带 Bearer 令牌
+    auth_required: bool = field(default_factory=lambda: _env_bool("AUTH_REQUIRED", False))
+    auth_token_hours: int = field(default_factory=lambda: _env_int("AUTH_TOKEN_HOURS", 12))
+
     cors_origins: str = field(default_factory=lambda: os.getenv("CORS_ORIGINS", "*"))
 
 

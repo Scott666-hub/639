@@ -2,6 +2,28 @@
 
 基础路径：`http://127.0.0.1:8000`；交互式 Swagger 文档：`/docs`，OpenAPI JSON：`/openapi.json`。
 
+## 登录认证 `/api/auth`
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/auth/login` | 账号密码登录，签发会话令牌；`remember=true` 时有效期 7 天，否则 `AUTH_TOKEN_HOURS`（默认 12 小时） |
+| GET | `/api/auth/me` | 携带 `Authorization: Bearer <token>` 查询当前用户 |
+| POST | `/api/auth/logout` | 注销当前令牌 |
+
+登录请求体：
+
+```json
+{"username":"admin","password":"639@2026","remember":false}
+```
+
+登录响应：
+
+```json
+{"token":"<随机令牌>","expires_at":"2026-12-23T16:00:00+00:00","user":{"username":"admin","display_name":"系统管理员","role":"admin"}}
+```
+
+页面入口：`/login` 为登录页，`/` 为监控大屏（未登录时前端自动跳转登录页）。设置 `AUTH_REQUIRED=true` 后，所有 `/api/*`（`/api/auth/*` 除外）均需 Bearer 令牌。
+
 ## 看板与健康检查
 
 | 方法 | 路径 | 说明 |
