@@ -45,13 +45,23 @@ def make_frame(device_id: str, tick: int, anomaly: bool, rng: random.Random) -> 
     return frame
 
 
-def post_http(url: str, frame: dict) -> None:
+def post_http(url: str, frame: dict) -> bool:
+    """上报单帧遥测；后端短暂重启时重试，避免模拟器直接退出。"""
     req = urllib.request.Request(
         url, data=json.dumps(frame).encode("utf-8"),
         headers={"Content-Type": "application/json"}, method="POST",
     )
-    with urllib.request.urlopen(req, timeout=5) as resp:
-        resp.read()
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                resp.read()
+            return True
+        except (OSError, urllib.error.URLError) as exc:
+            if attempt == 2:
+                print(f"[639] 上报失败（{frame['device_id']}）：{exc}")
+                return False
+            time.sleep(0.5 * (attempt + 1))
+    return False
 
 
 def main() -> None:
