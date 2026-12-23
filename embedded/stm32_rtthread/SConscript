@@ -1,0 +1,9 @@
+# RT-Thread SCons 构建脚本（STM32 车载/网关终端）
+from building import *
+
+cwd = GetCurrentDir()
+src = Glob('applications/*.c')
+CPPPATH = [cwd + '/applications']
+
+group = DefineGroup('Team639-Applications', src, depend=[''], CPPPATH=CPPPATH)
+Return('group')
