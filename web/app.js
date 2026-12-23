@@ -196,36 +196,79 @@ async function refreshNow() {
   }
 }
 
+// 三个表单共用同一个 <form>：必须禁用非当前标签页的控件，
+// 否则隐藏表单里的 required 字段仍会参与浏览器原生校验，导致提交被静默拦截。
+function syncFormFields() {
+  ['shipment', 'dispatch', 'event'].forEach((k) => {
+    const box = $(`form-${k}`);
+    box.classList.toggle('hidden', k !== state.tab);
+    box.querySelectorAll('input, select, textarea').forEach((el) => {
+      el.disabled = k !== state.tab;
+    });
+  });
+}
+
 document.querySelectorAll('.tab').forEach((tab) => {
   tab.onclick = () => {
     state.tab = tab.dataset.tab;
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === tab));
-    ['shipment', 'dispatch', 'event'].forEach((k) => $(`form-${k}`).classList.toggle('hidden', k !== state.tab));
+    syncFormFields();
+    const msg = $('form-msg');
+    if (msg) { msg.className = 'form-msg'; msg.textContent = ''; }
   };
+});
+
+$('op-form').querySelector('button[type="submit"]').addEventListener('click', () => {
+  const form = $('op-form');
+  const msg = $('form-msg');
+  if (!form.checkValidity()) {
+    msg.className = 'form-msg error';
+    msg.textContent = '请填写当前表单中的必填项';
+  } else {
+    msg.className = 'form-msg';
+    msg.textContent = '';
+  }
 });
 
 $('op-form').onsubmit = async (e) => {
   e.preventDefault();
   const form = e.target;
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
   const fd = new FormData(form);
   const body = Object.fromEntries(fd.entries());
   const msg = $('form-msg');
+  const submitBtn = form.querySelector('button[type="submit"]');
   msg.className = 'form-msg';
+  msg.textContent = '提交中…';
+  submitBtn.disabled = true;
+  const shipId = body.shipment_id;
   const routes = {
-    shipment: { path: '/api/shipments', method: 'POST', clean: (b) => ({ ...b, weight_kg: Number(b.weight_kg) }) },
-    dispatch: { path: '/api/dispatch', method: 'POST', clean: (b) => ({ ...b, estimated_hours: Number(b.estimated_hours || 1) }) },
-    event: { path: `/api/shipments/${encodeURIComponent(body.shipment_id)}/events`, method: 'POST', clean: (b) => { delete b.shipment_id; return b; } },
+    shipment: { path: '/api/shipments', method: 'POST', clean: (b) => ({ ...b, weight_kg: Number(b.weight_kg) }), ok: (b) => `运单 ${b.tracking_no} 创建成功` },
+    dispatch: { path: '/api/dispatch', method: 'POST', clean: (b) => ({ ...b, estimated_hours: Number(b.estimated_hours || 1) }), ok: (b) => `已指派 ${b.driver}（${b.shipment_id}）` },
+    event: { path: `/api/shipments/${encodeURIComponent(shipId)}/events`, method: 'POST', clean: (b) => { const o = { ...b }; delete o.shipment_id; return o; }, ok: (b) => `已为 ${shipId} 追加「${b.step}」溯源` },
   };
   const cfg = routes[state.tab];
   try {
     const payload = cfg.clean(body);
     Object.keys(payload).forEach((k) => { if (payload[k] === '') delete payload[k]; });
     await api(cfg.path, { method: cfg.method, body: JSON.stringify(payload) });
-    msg.textContent = '提交成功';
+    msg.className = 'form-msg';
+    msg.textContent = `提交成功：${cfg.ok(payload)}`;
     form.reset();
+    syncFormFields();
     refresh();
-  } catch (err) { msg.className = 'form-msg error'; msg.textContent = `提交失败：${err.message}`; }
+  } catch (err) {
+    msg.className = 'form-msg error';
+    msg.textContent = `提交失败：${err.message}`;
+  } finally {
+    submitBtn.disabled = false;
+  }
 };
+
+syncFormFields();
 
 $('btn-refresh').onclick = refreshNow;
 window.addEventListener('resize', () => { if (state.selectedDevice) loadChart(state.selectedDevice); });
