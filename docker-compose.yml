@@ -1,0 +1,36 @@
+services:
+  emqx:
+    image: emqx/emqx:5.8
+    container_name: team639-emqx
+    ports:
+      - "1883:1883"
+      - "8083:8083"
+      - "18083:18083"
+    environment:
+      EMQX_DASHBOARD__DEFAULT_USERNAME: admin
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DASHBOARD_PASSWORD:-team639_public_demo}
+    healthcheck:
+      test: ["CMD", "emqx", "ctl", "status"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+  api:
+    build: .
+    container_name: team639-api
+    depends_on:
+      - emqx
+    ports:
+      - "8000:8000"
+    environment:
+      MQTT_ENABLED: "true"
+      MQTT_BROKER_HOST: emqx
+      MQTT_BROKER_PORT: "1883"
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      DB_PATH: /app/data/logistics.db
+      SEED_DEMO: "true"
+      INFLUXDB_URL: ${INFLUXDB_URL:-}
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-}
+    volumes:
+      - ./data:/app/data
