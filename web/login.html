@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录 · Team 639 智慧物流监测调度系统</title>
+  <link rel="stylesheet" href="/static/styles.css?v=3.1.0" />
+</head>
+<body class="login-body">
+  <div class="login-bg"></div>
+  <main class="login-shell">
+    <section class="login-intro">
+      <div class="login-brand">
+        <svg class="logo" viewBox="0 0 64 64" aria-label="639 团队 Logo">
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="#123356" stroke="#39d3ff" stroke-width="2"/>
+          <path d="M12 46 L22 28 L32 38 L42 18 L52 46" fill="none" stroke="#39d3ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="42" cy="18" r="4" fill="#ffb84d"/>
+          <text x="32" y="57" text-anchor="middle" fill="#e6f6ff" font-size="10" font-weight="700" font-family="sans-serif">639</text>
+        </svg>
+        <div>
+          <h1>智慧物流监测调度系统</h1>
+          <p>Team 639 · 同心聚力，智创未来 · 一步一步前进</p>
+        </div>
+      </div>
+      <h2>让每一件货物<br /><span>全程可见、可控、可溯</span></h2>
+      <p class="login-lead">基于 RT-Thread 感知层与 MQTT 物联网协议，融合实时监测、阈值预警、全程溯源与智能调度的一体化平台。</p>
+      <div class="login-features">
+        <span>设备实时接入</span><span>异常分级预警</span><span>运单全程溯源</span><span>车辆路线调度</span>
+      </div>
+    </section>
+
+    <section class="login-card">
+      <div class="login-card-head">
+        <h3>账号登录</h3>
+        <p>请使用团队分配的账号登录监控平台</p>
+      </div>
+      <form id="login-form" class="login-form">
+        <label for="username">用户名</label>
+        <div class="input-wrap">
+          <input id="username" name="username" type="text" placeholder="请输入用户名" autocomplete="username" required />
+        </div>
+        <label for="password">密码</label>
+        <div class="input-wrap">
+          <input id="password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required />
+          <button type="button" class="toggle-pwd" id="toggle-pwd" aria-label="显示或隐藏密码">显示</button>
+        </div>
+        <div class="login-options">
+          <label class="remember"><input type="checkbox" id="remember" name="remember" /> 记住我（7 天）</label>
+        </div>
+        <div class="login-msg" id="login-msg" role="alert"></div>
+        <button type="submit" class="btn btn-primary btn-full" id="btn-login">登 录</button>
+      </form>
+      <div class="demo-accounts">
+        <div class="demo-title">演示账号（点击自动填充）</div>
+        <button type="button" class="demo-account" data-user="admin" data-pwd="639@2026">
+          <strong>admin</strong><span>系统管理员</span>
+        </button>
+        <button type="button" class="demo-account" data-user="operator" data-pwd="639@2026">
+          <strong>operator</strong><span>监控值班员</span>
+        </button>
+      </div>
+    </section>
+  </main>
+  <script src="/static/login.js?v=3.1.0"></script>
+</body>
+</html>

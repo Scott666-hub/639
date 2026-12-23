@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Team 639 · 智慧物流监测调度系统</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.1.0" />
 </head>
 <body>
   <header class="topbar">
@@ -23,7 +23,9 @@
     <div class="topbar-right">
       <span class="badge" id="mqtt-mode">接入模式：--</span>
       <span class="clock" id="clock">--</span>
+      <span class="user-chip" id="user-chip">未登录</span>
       <button class="btn btn-primary" id="btn-refresh">立即刷新</button>
+      <button class="btn btn-ghost" id="btn-logout">退出登录</button>
     </div>
   </header>
 
@@ -111,6 +113,6 @@
       </article>
     </section>
   </main>
-  <script src="/static/app.js?v=3.0.4"></script>
+  <script src="/static/app.js?v=3.1.0"></script>
 </body>
 </html>

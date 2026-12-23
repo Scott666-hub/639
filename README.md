@@ -33,13 +33,22 @@ python -m pip install -r requirements.txt
 # 2. 启动服务（自动填充演示数据，首次启动监听 8000 端口）
 uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
 
-# 3. 浏览器打开可视化监控大屏
-# http://127.0.0.1:8000/
+# 3. 浏览器打开登录页（登录后自动进入监控大屏）
+# http://127.0.0.1:8000/login
 # API 文档: http://127.0.0.1:8000/docs
 
 # 4. 另开终端运行设备模拟器，观察实时数据与告警
 python embedded/simulator/device_simulator.py --mode http --interval 2 --anomaly
 ```
+
+演示账号（可在 `.env` 中用 `ADMIN_PASSWORD` / `OPERATOR_PASSWORD` 覆盖，生产环境请务必修改）：
+
+| 用户名 | 密码 | 角色 |
+| --- | --- | --- |
+| `admin` | `639@2026` | 系统管理员 |
+| `operator` | `639@2026` | 监控值班员 |
+
+密码以 PBKDF2-HMAC-SHA256 加盐哈希存入 SQLite，登录签发随机会话令牌（`Authorization: Bearer <token>`），支持「记住我」与退出登录。默认仅前端启用登录门禁，如需让所有业务 API 也强制鉴权，设置环境变量 `AUTH_REQUIRED=true`。
 
 使用 Docker 一键启动 EMQX + 后端：
 
