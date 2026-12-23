@@ -137,3 +137,18 @@ input:focus, select:focus { border-color: var(--accent); }
   .login-intro { display: none; }
   .login-card { padding: 26px 22px; }
 }
+
+/* 调度单删除确认与提示 */
+.hidden { display: none !important; }
+.btn-danger { background: rgba(239, 68, 68, .14); border-color: #b54545; color: #ff9b9b; }
+.btn-danger:hover { background: rgba(239, 68, 68, .26); border-color: #ef6b6b; color: #fff; }
+.btn-danger:disabled { opacity: .6; cursor: wait; }
+.btn-xs { padding: 2px 8px; font-size: 11px; }
+.modal-mask { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(4, 10, 20, .72); backdrop-filter: blur(3px); }
+.modal { width: min(420px, calc(100vw - 32px)); background: #111c2e; border: 1px solid #2a4463; border-radius: 12px; padding: 22px 24px 18px; box-shadow: 0 24px 64px rgba(0, 0, 0, .55); }
+.modal h3 { margin: 0 0 10px; font-size: 16px; color: var(--text); }
+.modal p { margin: 0 0 20px; font-size: 13px; line-height: 1.7; color: var(--muted); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.modal-actions .btn { min-width: 82px; padding: 7px 14px; }
+.toast { position: fixed; right: 24px; bottom: 24px; z-index: 110; max-width: 420px; padding: 10px 16px; border-radius: 8px; border: 1px solid #2e9ec8; background: #12314a; color: #d9f3ff; font-size: 13px; box-shadow: 0 12px 36px rgba(0, 0, 0, .45); }
+.toast.error { border-color: #c94a4a; background: #3c1620; color: #ffd2d2; }

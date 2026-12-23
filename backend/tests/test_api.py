@@ -87,3 +87,15 @@ def test_shipment_trace_and_dispatch(client):
     assert disp.status_code == 201
     assert client.get("/api/shipments/SF639TEST0001").json()["status"] == "in_transit"
     assert len(client.get("/api/dispatch").json()) == 1
+
+    # 删除指定调度单：撤销运单指派并恢复为未调度
+    dispatch_id = disp.json()["id"]
+    deleted = client.delete(f"/api/dispatch/{dispatch_id}")
+    assert deleted.status_code == 200
+    assert deleted.json()["deleted"]["shipment_id"] == "SF639TEST0001"
+    assert client.get("/api/dispatch").json() == []
+    shipment = client.get("/api/shipments/SF639TEST0001").json()
+    assert shipment["status"] == "created"
+    assert shipment["driver"] == "" and shipment["vehicle_plate"] == ""
+    # 再次删除同一调度单返回 404
+    assert client.delete(f"/api/dispatch/{dispatch_id}").status_code == 404
